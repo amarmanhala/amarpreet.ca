@@ -34,11 +34,14 @@ export default function CaseStudyScreens({ screens, label }: { screens: CaseStud
             showScreen(index + (event.key === 'ArrowRight' ? 1 : -1))
           }}
         >
-          {screens.map(({ src, alt }, position) => (
-            <div className="case-study-screen" key={src} aria-hidden={position !== index}>
-              <img src={src} alt={alt} width="800" height="1738" loading="lazy" decoding="async" draggable={false} />
-            </div>
-          ))}
+          {screens.map(({ src, alt, size }, position) => {
+            const { width, height } = size ?? { width: 800, height: 1738 }
+            return (
+              <div className={width > height ? 'case-study-screen case-study-screen--landscape' : 'case-study-screen'} key={src} aria-hidden={position !== index}>
+                <img src={src} alt={alt} width={width} height={height} loading="lazy" decoding="async" draggable={false} />
+              </div>
+            )
+          })}
         </div>
         {screens.length > 1 && (
           <div className="case-study-screen-controls">

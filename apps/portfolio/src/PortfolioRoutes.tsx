@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react'
 import type { ComponentType } from 'react'
 import { Route, Routes, useLocation } from 'react-router'
+import About from './About'
 import App from './App'
 import PageMetadata from './PageMetadata'
 import Things from './Things'
@@ -20,7 +21,7 @@ export default function PortfolioRoutes({ CaseStudy = LazyProjectCaseStudy }: {
       <PageMetadata pathname={pathname} />
       <Routes>
         <Route path="/" element={<App />} />
-        <Route path="/about/" element={<App />} />
+        <Route path="/about/" element={<About />} />
         <Route path="/things/" element={<Things />} />
         {projects.map((project) => (
           <Route key={project.path} path={project.path} element={(

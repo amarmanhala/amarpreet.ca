@@ -165,6 +165,17 @@
   border-radius: clamp(var(--radius-xl), 2.5vw, var(--radius-4xl));
 }
 
+.case-study-screen--landscape {
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  padding: clamp(0.75rem, 2vw, 1.25rem);
+}
+
+.case-study-screen--landscape img {
+  width: 100%;
+  border-radius: var(--radius-lg);
+}
+
 .case-study-screen-controls {
   position: absolute;
   inset: 0 clamp(0.5rem, 2vw, 1.25rem);
@@ -213,7 +224,9 @@
   letter-spacing: var(--font-heading-sm-tracking);
 }
 
-.case-study-prose ul { margin: 0 0 1.25rem; padding-inline-start: 1.5rem; }
+.case-study-prose :is(ul, ol) { margin: 0 0 1.25rem; padding-inline-start: 1.5rem; }
+.case-study-prose ol { list-style-type: decimal; }
+.case-study-prose a:not(.case-study-shot) { text-decoration: underline; }
 .case-study-prose li + li { margin-top: 0.35rem; }
 
 .case-study-inline-icon {

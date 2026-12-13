@@ -37,12 +37,12 @@ export default function PageMetadata({ pathname }: { pathname: string }) {
   const things = path === '/things/'
   const canonical = new URL(path, siteOrigin).href
   const title = things ? `Things | ${name}` : project
-    ? `${project.name} | iOS Design & SwiftUI Case Study by ${name}`
+    ? `${project.name} | ${project.caseStudy.metaTitle} by ${name}`
     : about
       ? `About ${name} | Toronto Frontend Engineer & Designer`
       : `${name} | Frontend Engineer & Designer in Toronto`
   const description = things ? 'A collection of the tools and gear behind Amarpreet Singh’s projects.' : project
-    ? `How ${name} designed and built KinApp, a native SwiftUI iPhone app for world clocks, time-zone reminders, widgets, and urgent alarms.`
+    ? project.caseStudy.metaDescription
     : about
       ? `${name} is a frontend engineer and designer in Toronto, Ontario, Canada, working across design systems, design engineering, AI workflows, code review, and mentoring.`
       : `Portfolio of ${name}, a frontend engineer and designer in Toronto, Ontario, Canada. Explore React and TypeScript work, native iOS design, and KinApp.`

@@ -1,6 +1,7 @@
 import kinAppIcon from './assets/kinapp-icon.png'
+import notesIcon from './assets/pumpkin-project-icon.webp'
 
-export type CaseStudyScreen = { src: string; alt: string }
+export type CaseStudyScreen = { src: string; alt: string; size?: { width: number; height: number } }
 
 export type Project = {
   name: string
@@ -8,9 +9,12 @@ export type Project = {
   workTitle: string
   path: `/work/${string}`
   icon: string
+  cardTone?: 'pumpkin'
   caseStudy: {
     title: string
     summary: string
+    metaTitle: string
+    metaDescription: string
     articleFile: string
     downloadLink?: { label: string; href: string }
     sectionScreens?: Partial<Record<string, CaseStudyScreen[]>>
@@ -27,6 +31,8 @@ export const projects: readonly Project[] = [
     caseStudy: {
       title: 'A clock for the city you call home',
       summary: 'Designing and building KinApp, an iPhone clock and reminder app for people whose lives span time zones.',
+      metaTitle: 'iOS Design & SwiftUI Case Study',
+      metaDescription: 'How Amarpreet Singh designed and built KinApp, a native SwiftUI iPhone app for world clocks, time-zone reminders, widgets, and urgent alarms.',
       articleFile: 'kinapp.md',
       downloadLink: { label: 'Download Kinapp', href: 'https://kinapp.amarpreet.ca/' },
       sectionScreens: {
@@ -50,6 +56,29 @@ export const projects: readonly Project[] = [
           { src: '/case-studies/kinapp/app-icon-quick-action.webp', alt: 'Add Reminder appears when you press and hold the KinApp icon' },
           { src: '/case-studies/kinapp/control-center.webp', alt: 'The plus button in Control Center starts a new KinApp reminder' },
           { src: '/case-studies/kinapp/lock-screen-alarm.webp', alt: 'An urgent KinApp reminder rings as an alarm on the Lock Screen' },
+        ],
+      },
+    },
+  },
+  {
+    name: 'Notes',
+    type: 'Web App',
+    workTitle: 'One File',
+    path: '/work/notes/',
+    icon: notesIcon,
+    cardTone: 'pumpkin',
+    caseStudy: {
+      title: 'Notes',
+      summary: 'Designing and building a browser-based writing app that gives ideas, reminders, and rough thoughts one place to land.',
+      metaTitle: 'Web App Design & Engineering Case Study',
+      metaDescription: 'How Amarpreet Singh designed and built Notes, a browser-based editor with autosave, search, export, and optional AI refinement.',
+      articleFile: 'notes.md',
+      downloadLink: { label: 'Open Notes', href: 'https://notes.ideatinglabs.com' },
+      sectionScreens: {
+        screens: [
+          { src: '/case-studies/notes/landing.webp', alt: 'Notes landing page with the “Get started” button', size: { width: 1920, height: 934 } },
+          { src: '/case-studies/notes/editor-light.webp', alt: 'Notes editor in light mode with the on-device save status', size: { width: 1920, height: 932 } },
+          { src: '/case-studies/notes/editor-dark.webp', alt: 'Notes editor in dark mode', size: { width: 1920, height: 936 } },
         ],
       },
     },

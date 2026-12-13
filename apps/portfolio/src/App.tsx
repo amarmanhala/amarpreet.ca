@@ -1,20 +1,22 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router'
-import { Button } from '@openai/apps-sdk-ui/components/Button'
+import { Link, useNavigate } from 'react-router'
+import { Moon, SoundOffSpeaker, SoundOnReadOutLoudSpeaker, Sun } from '@openai/apps-sdk-ui/components/Icon'
+import axiaProjectPreview from './assets/axia-project-preview.webp'
 import { projects } from './projects'
 import './App.css'
 
 type Point = { x: number; y: number }
 const SECTION_BALLS = {
   about: 'About me',
-  things: 'Things',
 } as const
 
-const SECTION_PATHS = { about: '/about/', things: '/things/' } as const
+const SECTION_PATHS = { about: '/about/' } as const
 
 type SectionBallKind = keyof typeof SECTION_BALLS
-type BallKind = 'github' | 'story' | 'x' | 'email' | SectionBallKind
+const CONTROL_BALLS = ['volume', 'theme'] as const
+type ControlBallKind = typeof CONTROL_BALLS[number]
+type BallKind = 'github' | 'story' | 'x' | 'email' | SectionBallKind | ControlBallKind
 
 type Ball = Point & {
   vx: number
@@ -47,15 +49,20 @@ const BALL_LABELS: Partial<Record<BallKind, string>> = {
   github: 'GitHub',
   x: 'X',
   email: 'Email',
+  volume: 'Volume',
+  theme: 'Theme',
 }
 
-const BLUE_HOUR: Palette = { name: 'Blue Hour', background: '#a9bff3', foreground: '#111515' }
-const LIGHT_PALETTE: Palette = { name: 'Light', background: '#ffffff', foreground: '#0285ff' }
+const INTRO_BALLS = ['about', 'github', 'x', 'email'] as const
+const INTRO_DOT_SIZE = 28
+const INTRO_HOLD_MS = 850
+const INTRO_STAGGER_MS = 160
+const INTRO_MORPH_MS = 320
+const INTRO_GROW_MS = 340
 
-const PALETTES: Palette[] = [
-  LIGHT_PALETTE,
-  { name: 'Midnight Voltage', background: '#111515', foreground: '#ffe85a' },
-]
+const LIGHT_PALETTE: Palette = { name: 'Light', background: '#ffffff', foreground: '#0285ff' }
+const DARK_PALETTE: Palette = { name: 'Midnight Voltage', background: '#111515', foreground: '#5d5d5d' }
+const THEME_STORAGE_KEY = 'portfolio-theme'
 
 const STORY_LINES = Array.from(
   { length: 11 },
@@ -152,21 +159,18 @@ const createSilentAudioUrl = () => {
 }
 
 function App() {
-  const { pathname, key } = useLocation()
   const navigate = useNavigate()
   const navigateRef = useRef(navigate)
-  const showingAbout = pathname === '/about' || pathname === '/about/'
-  const activePanel = showingAbout ? 'about' : 'projects'
   const shellRef = useRef<HTMLElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const panelRef = useRef<HTMLElement>(null)
-  const focusPanelOnChangeRef = useRef(false)
+  const introLinksRef = useRef<HTMLElement>(null)
   const audioControlsRef = useRef<AudioControls | null>(null)
   const soundEnabledRef = useRef(true)
-  const paletteRef = useRef(PALETTES[0])
-  const activePanelRef = useRef(activePanel)
+  const paletteRef = useRef(LIGHT_PALETTE)
   const [soundEnabled, setSoundEnabled] = useState(true)
-  const [selectedPalette, setSelectedPalette] = useState(PALETTES[0])
+  const [selectedPalette, setSelectedPalette] = useState(LIGHT_PALETTE)
+  const isDarkTheme = selectedPalette === DARK_PALETTE
+  const themeToggleLabel = isDarkTheme ? 'Switch to light mode' : 'Switch to dark mode'
 
   useEffect(() => { navigateRef.current = navigate }, [navigate])
 
@@ -184,7 +188,7 @@ function App() {
     const clearSelectionOnOutsidePress = (event: PointerEvent) => {
       if (event.button !== 0 || !shell.hasAttribute('data-selecting')) return
       if (event.target instanceof Element &&
-        event.target.closest('.site-intro h1, .site-intro p, .work-heading, .about-copy, .project-label')) return
+        event.target.closest('.site-intro h1, .site-intro p, .work-heading, .project-label')) return
       document.getSelection()?.removeAllRanges()
     }
 
@@ -197,34 +201,29 @@ function App() {
     }
   }, [])
 
-  useEffect(() => {
-    activePanelRef.current = activePanel
-    if (focusPanelOnChangeRef.current) {
-      focusPanelOnChangeRef.current = false
-      panelRef.current?.focus({ preventScroll: true })
-    }
-  }, [activePanel])
-
-  const selectPanelFromLink = (event: React.MouseEvent<HTMLAnchorElement>, panel: typeof activePanel) => {
-    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return
-    if (panel === activePanel) {
-      event.preventDefault()
-      panelRef.current?.focus({ preventScroll: true })
-      return
-    }
-    focusPanelOnChangeRef.current = true
-  }
-
   const selectPalette = (palette: Palette) => {
     paletteRef.current = palette
     setSelectedPalette(palette)
+    syncBrowserTheme(palette.background)
+    try {
+      window.localStorage.setItem(THEME_STORAGE_KEY, palette === DARK_PALETTE ? 'dark' : 'light')
+    } catch {
+      // Keep the toggle usable when browser storage is unavailable.
+    }
   }
 
-  useEffect(() => {
-    syncBrowserTheme(selectedPalette.background)
-  }, [selectedPalette])
-
-  useEffect(() => () => syncBrowserTheme(PALETTES[0].background), [])
+  useLayoutEffect(() => {
+    let palette = LIGHT_PALETTE
+    try {
+      if (window.localStorage.getItem(THEME_STORAGE_KEY) === 'dark') palette = DARK_PALETTE
+    } catch {
+      // Use the default palette when browser storage is unavailable.
+    }
+    paletteRef.current = palette
+    setSelectedPalette(palette)
+    syncBrowserTheme(palette.background)
+    return () => syncBrowserTheme(LIGHT_PALETTE.background)
+  }, [])
 
   const toggleSound = () => {
     const enabled = !soundEnabledRef.current
@@ -239,11 +238,20 @@ function App() {
 
   useEffect(() => {
     const canvas = canvasRef.current
-    if (!canvas) return
+    const shell = shellRef.current
+    if (!canvas || !shell) return
 
     const context = canvas.getContext('2d')
     if (!context) return
     const githubIcon = new Path2D(GITHUB_ICON_PATH)
+    const introLinks = Array.from(introLinksRef.current?.querySelectorAll<HTMLElement>('[data-ball-kind]') ?? [])
+    const controlIconPaths = new Map(
+      Array.from(introLinksRef.current?.querySelectorAll<SVGSVGElement>('svg[data-control-icon]') ?? [], (icon) => [
+        icon.dataset.controlIcon,
+        Array.from(icon.querySelectorAll('path'), (path) => new Path2D(path.getAttribute('d') ?? '')),
+      ]),
+    )
+    const animateIntro = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
     let frame = 0
     let width = window.innerWidth
@@ -258,8 +266,14 @@ function App() {
     let mediaUnlock: HTMLAudioElement | null = null
     let mediaUnlockUrl: string | null = null
     let mediaPlayPending = false
+    let resumeAudioOnShow = false
+    const activeVoices = new Map<OscillatorNode, GainNode>()
     let balls: Ball[] = []
+    let introElapsed = 0
+    const pendingDrops: { ball: Ball; link: HTMLElement; start: number; index: number; formedAt?: number }[] = []
+    const growingBalls = new Map<Ball, number>()
     let draggedBall: Ball | null = null
+    let dragPointerId: number | null = null
     let pointer: Point = { x: 0, y: 0 }
     let pointerIsInside = false
     let pointerOffset: Point = { x: 0, y: 0 }
@@ -272,6 +286,7 @@ function App() {
     let tooltipOpacity = 0
     let deformations = new Map<Ball, { amount: number; angle: number }>()
     let activeBallContacts = new Set<string>()
+    let contactsThisFrame = new Set<string>()
     const lastBallImpactAt = new Map<string, number>()
     const clickBounces = new Map<Ball, number>()
     const ballShading = new Map<Ball, {
@@ -294,6 +309,7 @@ function App() {
       const sectionX = width - inset - sectionRadius
       const sectionCenterY = Math.min(height / 2, floor - 2 * sectionRadius - gap)
       const sectionOffset = sectionRadius + gap / 2
+      const controlRadius = clamp(small * 0.58, 23, 36)
 
       balls = [
         {
@@ -318,21 +334,60 @@ function App() {
           kind: 'email', x: emailX, y: floor - small, vx: 0, vy: 0,
           radius: small, mass: small * small, rotationX: 0, rotationY: 0,
         },
-        ...([
-          { kind: 'about', x: sectionX, y: sectionCenterY + sectionOffset },
-          { kind: 'things', x: sectionX - 2 * sectionOffset, y: sectionCenterY },
-        ] as const).map(({ kind, x, y }) => ({
-          kind,
-          x,
-          y,
+        {
+          kind: 'about',
+          x: sectionX,
+          y: sectionCenterY + sectionOffset,
           vx: 0, vy: 0,
           radius: sectionRadius, mass: sectionRadius * sectionRadius,
+          rotationX: 0, rotationY: 0,
+        },
+        ...CONTROL_BALLS.map((kind, index) => ({
+          kind,
+          x: inset + controlRadius + index * (2 * controlRadius + gap),
+          y: floor - controlRadius,
+          vx: 0, vy: 0,
+          radius: controlRadius, mass: controlRadius * controlRadius,
           rotationX: 0, rotationY: 0,
         })),
       ]
       deformations = new Map(
         balls.map((ball) => [ball, { amount: 0, angle: 0 }]),
       )
+      if (animateIntro) {
+        introLinks.forEach((link, index) => {
+          const ball = balls.find((candidate) => candidate.kind === link.dataset.ballKind)
+          if (ball) pendingDrops.push({ ball, link, start: INTRO_HOLD_MS + index * INTRO_STAGGER_MS, index })
+        })
+        const waiting = new Set(pendingDrops.map(({ ball }) => ball))
+        balls = balls.filter((ball) => !waiting.has(ball))
+      }
+    }
+
+    const releaseIntroBalls = (now: number) => {
+      for (const drop of pendingDrops) {
+        const { ball, link, start, index, formedAt } = drop
+        if (introElapsed < start || link.hasAttribute('data-dropped')) continue
+        if (formedAt === undefined) {
+          const bounds = link.getBoundingClientRect()
+          link.style.setProperty('--morph-x', String(INTRO_DOT_SIZE / bounds.width))
+          link.style.setProperty('--morph-y', String(INTRO_DOT_SIZE / bounds.height))
+          link.setAttribute('data-forming', '')
+          drop.formedAt = introElapsed
+          continue
+        }
+        if (introElapsed < formedAt + INTRO_MORPH_MS) continue
+        const bounds = link.getBoundingClientRect()
+        link.removeAttribute('data-forming')
+        link.setAttribute('data-dropped', '')
+        ball.x = bounds.left + bounds.width / 2
+        ball.y = bounds.top + bounds.height / 2
+        ball.vx = (ball.x > width / 2 ? -1 : 1) * (75 + index * 27)
+        ball.vy = 100 + index * 12
+        growingBalls.set(ball, now)
+        balls.push(ball)
+      }
+      if (pendingDrops.every(({ link }) => link.hasAttribute('data-dropped'))) pendingDrops.length = 0
     }
 
     const resize = () => {
@@ -356,7 +411,7 @@ function App() {
     }
 
     const ensureAudio = (playClick = false) => {
-      if (!soundEnabledRef.current) return
+      if (!soundEnabledRef.current || document.hidden) return
 
       if (!audioContext) {
         const AudioContextConstructor = window.AudioContext ||
@@ -411,7 +466,7 @@ function App() {
       void contextToResume.resume()
         .then(() => {
           if (audioContext !== contextToResume) return
-          if (!soundEnabledRef.current) return contextToResume.suspend()
+          if (!soundEnabledRef.current || document.hidden) return contextToResume.suspend()
           if (clickSoundPending) playImpact(140)
         })
         .catch(() => undefined)
@@ -421,9 +476,16 @@ function App() {
         })
     }
 
+    const disconnectVoice = (oscillator: OscillatorNode, gain: GainNode) => {
+      oscillator.onended = null
+      oscillator.disconnect()
+      gain.disconnect()
+      activeVoices.delete(oscillator)
+    }
+
     const playImpact = (strength: number) => {
       const audio = audioContext
-      if (!soundEnabledRef.current || !audio || audio.state !== 'running') return
+      if (!soundEnabledRef.current || document.hidden || !audio || audio.state !== 'running') return
       const now = audio.currentTime
       const volume = clamp(strength / 1800, 0.018, 0.12)
       const hardness = 0.98 + Math.random() * 0.04
@@ -458,17 +520,23 @@ function App() {
         gain.gain.exponentialRampToValueAtTime(volume * level, now + 0.0024)
         gain.gain.exponentialRampToValueAtTime(0.0001, now + decay)
         oscillator.connect(gain).connect(output)
-        oscillator.onended = () => {
-          oscillator.disconnect()
-          gain.disconnect()
-        }
+        activeVoices.set(oscillator, gain)
+        oscillator.onended = () => disconnectVoice(oscillator, gain)
         oscillator.start(now)
         oscillator.stop(now + decay + 0.008)
       })
     }
 
+    const stopVoices = () => {
+      for (const [oscillator, gain] of activeVoices) {
+        oscillator.stop()
+        disconnectVoice(oscillator, gain)
+      }
+    }
+
     const stopAudio = () => {
       clickSoundPending = false
+      stopVoices()
       if (mediaUnlock) mediaUnlock.pause()
       if (audioContext?.state === 'running') void audioContext.suspend().catch(() => undefined)
     }
@@ -518,8 +586,8 @@ function App() {
     const drawSphere = (
       ball: Ball,
       foreground: string,
-      background: string,
       now: number,
+      hasKeyboardFocus: boolean,
     ) => {
       const { x, y, radius } = ball
       const deformation = deformations.get(ball) ?? { amount: 0, angle: 0 }
@@ -542,19 +610,26 @@ function App() {
       )
       context.rotate(-deformation.angle)
       context.scale(depthScale, depthScale)
+      const releasedAt = growingBalls.get(ball)
+      if (releasedAt !== undefined) {
+        const progress = Math.min((now - releasedAt) / INTRO_GROW_MS, 1)
+        const startScale = INTRO_DOT_SIZE / (radius * 2)
+        const remaining = 1 - progress
+        const growth = 1 - remaining ** 2 * (2.2 * remaining - 1.2)
+        const scale = startScale + (1 - startScale) * growth
+        const stretch = Math.sin(progress * Math.PI) * remaining * 0.23
+        context.scale(scale / (1 + stretch), scale * (1 + stretch))
+        if (progress === 1) growingBalls.delete(ball)
+      }
       context.beginPath()
       context.arc(0, 0, radius, 0, Math.PI * 2)
       context.clip()
 
       const section = isSectionBall(ball.kind) ? SECTION_BALLS[ball.kind] : undefined
-      const isStoryBall = ball.kind === 'story'
-      const isSelected = ball.kind === activePanelRef.current
-      const isLightTheme = background === LIGHT_PALETTE.background
-      const baseColor = isLightTheme ? foreground : isSelected ? BLUE_HOUR.foreground : isStoryBall ? background : foreground
-      const shading = getBallShading(ball, baseColor)
+      const shading = getBallShading(ball, foreground)
       context.fillStyle = shading.surface
       context.fillRect(-radius, -radius, radius * 2, radius * 2)
-      context.fillStyle = background
+      context.fillStyle = '#ffffff'
       context.textAlign = 'center'
       context.textBaseline = 'middle'
 
@@ -613,20 +688,18 @@ function App() {
 
       if (ball.kind === 'github') {
         drawSocialGlobeIcons(() => {
-          context.fillStyle = background
           context.fill(githubIcon, 'evenodd')
         })
         context.globalAlpha = 1
       } else if (ball.kind === 'x') {
         drawSocialGlobeIcons(() => {
-          context.fillStyle = background
           context.font = '300 17px Inter, sans-serif'
           context.fillText('𝕏', 9.5, 9.8)
         })
         context.globalAlpha = 1
       } else if (ball.kind === 'email') {
         drawSocialGlobeIcons(() => {
-          context.strokeStyle = background
+          context.strokeStyle = '#ffffff'
           context.lineWidth = 1.7
           context.lineCap = 'round'
           context.lineJoin = 'round'
@@ -638,12 +711,20 @@ function App() {
           context.stroke()
         })
         context.globalAlpha = 1
+      } else if (ball.kind === 'volume' || ball.kind === 'theme') {
+        const icon = ball.kind === 'volume'
+          ? (soundEnabledRef.current ? 'sound-on' : 'sound-off')
+          : (paletteRef.current === DARK_PALETTE ? 'sun' : 'moon')
+        context.save()
+        const iconScale = radius * 0.055
+        context.scale(iconScale, iconScale)
+        context.translate(-12, -12)
+        for (const path of controlIconPaths.get(icon) ?? []) context.fill(path, 'evenodd')
+        context.restore()
       } else if (section) {
-        if (isSelected && !isLightTheme) context.fillStyle = BLUE_HOUR.background
         context.font = `700 ${radius * 0.3}px Inter, sans-serif`
         context.fillText(section, 0, 0, radius * 1.75)
       } else {
-        context.fillStyle = isLightTheme ? background : foreground
         STORY_LINES.forEach((line, index) => {
           const latitudeStep = Math.PI / (STORY_LINES.length + 1.4)
           const latitude = (index - (STORY_LINES.length - 1) / 2) * latitudeStep
@@ -717,11 +798,11 @@ function App() {
       context.fillRect(-radius, -radius, radius * 2, radius * 2)
       context.fillStyle = shading.shine
       context.fillRect(-radius, -radius, radius * 2, radius * 2)
-      if (isSelected && isLightTheme) {
+      if (hasKeyboardFocus) {
         context.beginPath()
-        context.arc(0, 0, radius - 0.75, 0, Math.PI * 2)
-        context.lineWidth = 1.5
-        context.strokeStyle = BLUE_HOUR.foreground
+        context.arc(0, 0, radius - 4, 0, Math.PI * 2)
+        context.lineWidth = 3
+        context.strokeStyle = '#ffffff'
         context.stroke()
       }
       context.restore()
@@ -731,7 +812,6 @@ function App() {
       ball: Ball,
       label: string,
       foreground: string,
-      background: string,
       opacity: number,
     ) => {
       context.save()
@@ -762,7 +842,7 @@ function App() {
         tooltipHeight * 0.5,
       )
       context.fill()
-      context.fillStyle = background === LIGHT_PALETTE.background ? BLUE_HOUR.foreground : background
+      context.fillStyle = '#ffffff'
       context.fillText(label, tooltipX, tooltipY + 0.5)
       context.restore()
     }
@@ -772,23 +852,29 @@ function App() {
     ) ?? null
 
     const render = (now: number) => {
-      const delta = Math.min((now - lastTime) / 1000, 0.025)
+      const delta = clamp((now - lastTime) / 1000, 0, 0.025)
       lastTime = now
-      const { background, foreground } = paletteRef.current
+      if (pendingDrops.length) {
+        introElapsed += delta * 1000
+        releaseIntroBalls(now)
+      }
+      const { foreground } = paletteRef.current
 
       context.setTransform(dpr, 0, 0, dpr, 0, 0)
-      context.fillStyle = background
-      context.fillRect(0, 0, width, height)
+      context.clearRect(0, 0, width, height)
 
       const steps = 3
       const step = delta / steps
+      const deformationDecay = Math.pow(0.78, step * 60)
+      const horizontalDamping = Math.pow(0.994, step * 60)
+      const verticalDamping = Math.pow(0.996, step * 60)
       const ambientTime = now / 1000
-      const contactsThisFrame = new Set<string>()
+      contactsThisFrame.clear()
       for (let simulationStep = 0; simulationStep < steps; simulationStep += 1) {
         balls.forEach((ball, ballIndex) => {
           const deformation = deformations.get(ball)
           if (deformation) {
-            deformation.amount *= Math.pow(0.78, step * 60)
+            deformation.amount *= deformationDecay
             if (deformation.amount < 0.002) deformation.amount = 0
           }
           if (isSocialGlobe(ball.kind)) ball.rotationY += step * 0.18
@@ -826,8 +912,8 @@ function App() {
           ball.y += moveY
           ball.rotationY += moveX / Math.max(ball.radius, 1)
           ball.rotationX -= moveY / Math.max(ball.radius, 1)
-          ball.vx *= Math.pow(0.994, step * 60)
-          ball.vy *= Math.pow(0.996, step * 60)
+          ball.vx *= horizontalDamping
+          ball.vy *= verticalDamping
 
           let wallImpact = 0
           if (ball.x < ball.radius) {
@@ -879,9 +965,10 @@ function App() {
             const b = balls[j]
             const dx = b.x - a.x
             const dy = b.y - a.y
-            const distance = Math.hypot(dx, dy) || 0.001
             const minimum = a.radius + b.radius
-            if (distance >= minimum) continue
+            const distanceSquared = dx * dx + dy * dy
+            if (distanceSquared >= minimum * minimum) continue
+            const distance = Math.sqrt(distanceSquared) || 0.001
             const contactKey = `${i}:${j}`
             const isNewContact = !activeBallContacts.has(contactKey) &&
               !contactsThisFrame.has(contactKey)
@@ -946,11 +1033,18 @@ function App() {
           }
         }
       }
+      const previousContacts = activeBallContacts
       activeBallContacts = contactsThisFrame
+      contactsThisFrame = previousContacts
 
+      const focusedControl = document.activeElement
+      const focusedBall = focusedControl instanceof HTMLElement &&
+        focusedControl.matches('.site-ball-link[data-dropped]:focus-visible')
+        ? balls.find((ball) => ball.kind === focusedControl.dataset.ballKind)
+        : undefined
       const hoveredBall = pointerIsInside && !draggedBall ? getBallAtPointer() : null
       const hoveredLinkBall = hoveredBall && BALL_LABELS[hoveredBall.kind] ? hoveredBall : null
-      canvas.classList.toggle('is-over-ball', Boolean(hoveredBall))
+      shell.classList.toggle('is-over-ball', Boolean(hoveredBall))
 
       if (hoveredLinkBall) {
         if (tooltipBall !== hoveredLinkBall) {
@@ -963,10 +1057,13 @@ function App() {
         if (tooltipOpacity === 0) tooltipBall = null
       }
 
-      balls.forEach((ball) => drawSphere(ball, foreground, background, now))
-      if (tooltipBall && tooltipOpacity > 0) {
+      balls.forEach((ball) => drawSphere(ball, foreground, now, ball === focusedBall))
+      const focusedLabel = focusedBall && BALL_LABELS[focusedBall.kind]
+      if (focusedBall && focusedLabel) {
+        drawTooltip(focusedBall, focusedLabel, foreground, 1)
+      } else if (tooltipBall && tooltipOpacity > 0) {
         const label = BALL_LABELS[tooltipBall.kind]
-        if (label) drawTooltip(tooltipBall, label, foreground, background, tooltipOpacity)
+        if (label) drawTooltip(tooltipBall, label, foreground, tooltipOpacity)
       }
       frame = requestAnimationFrame(render)
     }
@@ -979,9 +1076,12 @@ function App() {
     }
 
     const activateBall = (ball: Ball) => {
+      if (ball.kind === 'volume' || ball.kind === 'theme') {
+        introLinks.find((item) => item.dataset.ballKind === ball.kind)?.click()
+        return
+      }
       if (isSectionBall(ball.kind)) {
-        focusPanelOnChangeRef.current = false
-        if (ball.kind !== activePanelRef.current) void navigateRef.current(SECTION_PATHS[ball.kind])
+        void navigateRef.current(SECTION_PATHS[ball.kind])
         return
       }
       const href = BALL_LINKS[ball.kind]
@@ -994,20 +1094,25 @@ function App() {
     }
 
     const onPointerDown = (event: PointerEvent) => {
-      if (event.pointerType === 'mouse' && event.button === 0) ensureAudio()
+      if (event.button !== 0 || dragPointerId !== null) return
       pointerIsInside = true
       pointer = getPointer(event)
       draggedBall = getBallAtPointer()
+      if (event.pointerType === 'mouse' && (draggedBall || event.target === shell)) ensureAudio()
       if (!draggedBall) return
+      event.preventDefault()
+      event.stopPropagation()
+      dragPointerId = event.pointerId
       pointerDownAt = performance.now()
       pointerDownPoint = { ...pointer }
       pointerOffset = { x: pointer.x - draggedBall.x, y: pointer.y - draggedBall.y }
       pointerHistory = [{ ...pointer, time: pointerDownAt }]
       canvas.setPointerCapture(event.pointerId)
-      canvas.classList.add('is-dragging')
+      shell.classList.add('is-dragging')
     }
 
     const onPointerMove = (event: PointerEvent) => {
+      if (dragPointerId !== null && event.pointerId !== dragPointerId) return
       pointerIsInside = true
       pointer = getPointer(event)
       if (!draggedBall) return
@@ -1017,7 +1122,7 @@ function App() {
     }
 
     const releasePointer = (event: PointerEvent) => {
-      if (!draggedBall) return
+      if (!draggedBall || event.pointerId !== dragPointerId) return
       const now = performance.now()
       const releasedBall = draggedBall
       pointer = getPointer(event)
@@ -1051,8 +1156,9 @@ function App() {
         releasedBall.vy = rawSpeed < 24 ? 0 : rawVelocityY * velocityScale * 0.94
       }
       draggedBall = null
+      dragPointerId = null
       pointerHistory = []
-      canvas.classList.remove('is-dragging')
+      shell.classList.remove('is-dragging')
       if (canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId)
     }
 
@@ -1062,20 +1168,38 @@ function App() {
       draggedBall.vx = 0
       draggedBall.vy = 0
       draggedBall = null
+      const pointerId = dragPointerId
+      dragPointerId = null
       pointerHistory = []
-      canvas.classList.remove('is-dragging')
+      shell.classList.remove('is-dragging')
+      if (pointerId !== null && canvas.hasPointerCapture(pointerId)) canvas.releasePointerCapture(pointerId)
     }
 
     const onVisibilityChange = () => {
-      if (document.hidden) cancelDrag()
+      if (document.hidden) {
+        cancelAnimationFrame(frame)
+        frame = 0
+        cancelDrag()
+        pointerIsInside = false
+        shell.classList.remove('is-over-ball')
+        resumeAudioOnShow = audioContext?.state === 'running' || Boolean(mediaUnlock && !mediaUnlock.paused)
+        stopAudio()
+      } else {
+        if (!frame) {
+          lastTime = performance.now()
+          frame = requestAnimationFrame(render)
+        }
+        if (resumeAudioOnShow) {
+          resumeAudioOnShow = false
+          ensureAudio()
+        }
+      }
     }
 
     resize()
     window.addEventListener('resize', resize)
-    canvas.addEventListener('pointerdown', onPointerDown)
-    canvas.addEventListener('pointermove', onPointerMove)
-    canvas.addEventListener('pointerup', releasePointer)
-    canvas.addEventListener('pointercancel', releasePointer)
+    shell.addEventListener('pointerdown', onPointerDown, true)
+    shell.addEventListener('pointermove', onPointerMove)
     canvas.addEventListener('lostpointercapture', cancelDrag)
     window.addEventListener('pointerup', releasePointer)
     window.addEventListener('pointercancel', releasePointer)
@@ -1087,30 +1211,41 @@ function App() {
     }
     const onPointerLeave = () => {
       pointerIsInside = false
-      canvas.classList.remove('is-over-ball')
+      shell.classList.remove('is-over-ball')
     }
-    canvas.addEventListener('pointerenter', onPointerEnter)
-    canvas.addEventListener('pointerleave', onPointerLeave)
-    const onAudioGesture = () => ensureAudio()
-    canvas.addEventListener('click', onAudioGesture)
-    frame = requestAnimationFrame(render)
+    shell.addEventListener('pointerenter', onPointerEnter)
+    shell.addEventListener('pointerleave', onPointerLeave)
+    const onAudioGesture = (event: MouseEvent) => {
+      if (event.target === shell || event.target === canvas) ensureAudio()
+    }
+    shell.addEventListener('click', onAudioGesture)
+    if (!document.hidden) frame = requestAnimationFrame(render)
 
     return () => {
       cancelAnimationFrame(frame)
+      introLinks.forEach((link) => {
+        link.removeAttribute('data-forming')
+        link.removeAttribute('data-dropped')
+        link.style.removeProperty('--morph-x')
+        link.style.removeProperty('--morph-y')
+      })
       window.removeEventListener('resize', resize)
-      canvas.removeEventListener('pointerdown', onPointerDown)
-      canvas.removeEventListener('pointermove', onPointerMove)
-      canvas.removeEventListener('pointerup', releasePointer)
-      canvas.removeEventListener('pointercancel', releasePointer)
+      shell.removeEventListener('pointerdown', onPointerDown, true)
+      shell.removeEventListener('pointermove', onPointerMove)
       canvas.removeEventListener('lostpointercapture', cancelDrag)
       window.removeEventListener('pointerup', releasePointer)
       window.removeEventListener('pointercancel', releasePointer)
       window.removeEventListener('blur', cancelDrag)
       document.removeEventListener('visibilitychange', onVisibilityChange)
-      canvas.removeEventListener('pointerenter', onPointerEnter)
-      canvas.removeEventListener('pointerleave', onPointerLeave)
-      canvas.removeEventListener('click', onAudioGesture)
+      shell.removeEventListener('pointerenter', onPointerEnter)
+      shell.removeEventListener('pointerleave', onPointerLeave)
+      shell.removeEventListener('click', onAudioGesture)
+      cancelDrag()
+      shell.classList.remove('is-over-ball')
+      canvas.width = 0
+      canvas.height = 0
       audioControlsRef.current = null
+      stopVoices()
       if (mediaUnlock) {
         mediaUnlock.pause()
         mediaUnlock.removeAttribute('src')
@@ -1130,101 +1265,81 @@ function App() {
 
   return (
     <main
-      className={showingAbout ? 'portfolio-shell portfolio-shell--about' : 'portfolio-shell'}
+      className="portfolio-shell"
       data-theme={selectedPalette.name}
       ref={shellRef}
       style={{
-        '--selection-background': selectedPalette.foreground,
+        '--ball-color': selectedPalette.foreground,
+        '--portfolio-background': selectedPalette.background,
+        '--ball-morph-duration': `${INTRO_MORPH_MS}ms`,
       } as CSSProperties}
     >
       <canvas
         ref={canvasRef}
         className="physics-stage"
-        aria-label="Interactive portfolio playground. Tap About me or Things to navigate, or drag and throw any ball."
-      >
-        <Link to={SECTION_PATHS.about} aria-current={showingAbout ? 'page' : undefined} onClick={(event) => selectPanelFromLink(event, 'about')}>{SECTION_BALLS.about}</Link>
-        <Link to={SECTION_PATHS.things}>{SECTION_BALLS.things}</Link>
-      </canvas>
+        aria-label="Interactive portfolio playground. Tap a ball to open a link, toggle sound, or switch themes. Drag to throw any ball."
+      />
       <header className="site-header">
         <div className="site-intro">
           <h1>Hi, I’m Amar <span className="name-pronunciation">(uh-MAR)</span></h1>
           <p>Frontend, Design Engineer from Toronto, Canada</p>
-          <p>Currently at Fintelics.</p>
+          <p className="site-employer">Currently at <span className="fintelics-word">Fintelics<span className="fintelics-annotation" aria-hidden="true">
+            <svg className="fintelics-circle" viewBox="0 0 90 36" preserveAspectRatio="none">
+              <path pathLength="1" d="M72 5C54 1 28 1 13 8 1 13 2 23 12 28c15 8 48 7 66-1 13-6 12-15-3-20" />
+            </svg>
+            <svg className="fintelics-arrow" viewBox="0 0 46 28">
+              <path pathLength="1" d="M44 5C33 16 20 23 3 18m0 0 10-6M3 18l9 7" />
+            </svg>
+            <span className="fintelics-note">Related to</span>
+          </span></span>.</p>
         </div>
-        <div className="site-controls">
-          <Button color="secondary" variant="ghost" uniform
-            type="button"
-            className="sound-toggle"
-            onClick={toggleSound}
-            aria-label={soundEnabled ? 'Turn sound off' : 'Turn sound on'}
-            aria-pressed={soundEnabled}
-            title={soundEnabled ? 'Turn sound off' : 'Turn sound on'}
-          >
-            {soundEnabled ? (
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M11 5 6 9H2v6h4l5 4V5Z" />
-                <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
-                <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
-              </svg>
-            ) : (
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M11 5 6 9H2v6h4l5 4V5Z" />
-                <path d="m22 9-6 6" />
-                <path d="m16 9 6 6" />
-              </svg>
-            )}
-          </Button>
-          <div className="theme-options" role="group" aria-label="Color theme">
-            {PALETTES.map((palette) => (
-              <Button color="secondary" variant="ghost" uniform
-                key={palette.name}
-                type="button"
-                className="theme-button"
-                aria-label={palette.name}
-                aria-pressed={palette === selectedPalette}
-                onClick={() => selectPalette(palette)}
-              >
-                <span
-                  className="theme-swatch"
-                  aria-hidden="true"
-                  style={{ background: `linear-gradient(135deg, ${palette.foreground} 50%, ${palette.background} 50%)` }}
-                />
-                <span className="theme-name" aria-hidden="true">{palette.name}</span>
-              </Button>
-            ))}
-          </div>
-        </div>
-      </header>
-      <section
-        className="selected-work"
-        aria-labelledby="portfolio-panel-heading"
-        data-active-panel={key === 'default' ? undefined : activePanel}
-        ref={panelRef}
-        tabIndex={-1}
-      >
-        <h2 className="work-heading" id="portfolio-panel-heading">{showingAbout ? SECTION_BALLS.about : 'Side Projects'}</h2>
-        {showingAbout ? (
-          <div className="about-copy">
-            <p>I’m Amarpreet Singh, a frontend engineer and designer based in Toronto, Ontario, Canada. I currently work at Fintelics. My work spans design engineering, building design systems and web apps, and integrating AI into development workflows. I also review code and mentor other developers.</p>
-            <p>I like building tools around how people actually work. I’m especially interested in the space between figuring out what someone needs and making an interface that feels natural to use.</p>
-            <p>Outside of work, I build side projects and experiment with different AI tools. I’m figuring out which parts of frontend development I can automate and how AI can make interfaces easier to use. I’m also moving toward a forward-deployed engineering role, where I can work directly with customers and build around the problems they face.</p>
-            <Link className="about-back" to="/" onClick={(event) => selectPanelFromLink(event, 'projects')}>← Side Projects</Link>
-          </div>
-        ) : <div className="project-list">
-          {projects.map((project) => (
-            <Link
-              key={project.path}
-              className="project-link"
-              to={project.path}
-            >
-              <img className="project-icon" src={project.icon} alt="" width="48" height="48" />
-              <span className="project-label">
-                <span className="project-title">{project.workTitle}</span>
-                <span className="project-type">{project.type}</span>
-              </span>
-            </Link>
+        <nav className="site-ball-links" aria-label="Portfolio links and controls" ref={introLinksRef}>
+          {INTRO_BALLS.map((kind) => isSectionBall(kind) ? (
+            <Link className="site-ball-link" data-ball-kind={kind} key={kind} to={SECTION_PATHS[kind]}><span>{SECTION_BALLS[kind]}</span></Link>
+          ) : (
+            <a className="site-ball-link" data-ball-kind={kind} key={kind} href={BALL_LINKS[kind]}
+              target={kind === 'email' ? undefined : '_blank'} rel={kind === 'email' ? undefined : 'noopener noreferrer'}
+            ><span>{BALL_LABELS[kind]}</span></a>
           ))}
-        </div>}
+          <button className="site-ball-link" data-ball-kind="volume" type="button" onClick={toggleSound}
+            aria-label={soundEnabled ? 'Turn sound off' : 'Turn sound on'} aria-pressed={soundEnabled}
+          >
+            <span hidden={!soundEnabled}><SoundOnReadOutLoudSpeaker aria-hidden="true" data-control-icon="sound-on" /></span>
+            <span hidden={soundEnabled}><SoundOffSpeaker aria-hidden="true" data-control-icon="sound-off" /></span>
+          </button>
+          <button className="site-ball-link" data-ball-kind="theme" type="button" onClick={() => selectPalette(isDarkTheme ? LIGHT_PALETTE : DARK_PALETTE)}
+            aria-label={themeToggleLabel}
+          >
+            <span hidden={!isDarkTheme}><Sun aria-hidden="true" data-control-icon="sun" /></span>
+            <span hidden={isDarkTheme}><Moon aria-hidden="true" data-control-icon="moon" /></span>
+          </button>
+        </nav>
+      </header>
+      <section className="selected-work" aria-labelledby="side-projects-heading">
+        <h2 className="work-heading" id="side-projects-heading">Side Projects</h2>
+        <div className="project-list">
+          {projects.map((project) => (
+            <article key={project.path} className={project.cardTone ? `project-card project-card--${project.cardTone}` : 'project-card'}>
+              <Link className="project-card-main" to={project.caseStudy.downloadLink?.href ?? project.path}>
+                <span className="project-label">
+                  <span className="project-type">{project.type}</span>
+                  <span className="project-title">{project.workTitle}</span>
+                </span>
+                <img className="project-card-icon" src={project.icon} alt="" width="176" height="176" />
+              </Link>
+              {project.caseStudy.downloadLink && (
+                <Link className="project-case-study-link" to={project.path} aria-label={`${project.workTitle} case study`}>Case study</Link>
+              )}
+            </article>
+          ))}
+          <a className="project-card project-card--axia" href="https://ideatinglabs.com/" aria-description="Related to Fintelics">
+            <span className="project-label">
+              <span className="project-type">Web App</span>
+              <span className="project-title">AXIA</span>
+            </span>
+            <img className="project-card-banner" src={axiaProjectPreview} alt="Three overlapping AXIA cards in black, green, and silver" width="840" height="377" decoding="async" />
+          </a>
+        </div>
       </section>
     </main>
   )
