@@ -1316,7 +1316,13 @@ function App() {
         </nav>
       </header>
       <section className="selected-work" aria-labelledby="side-projects-heading">
-        <h2 className="work-heading" id="side-projects-heading">Side Projects</h2>
+        <h2 className="work-heading" id="side-projects-heading">
+          <span className="work-heading-prefix" aria-hidden="true">
+            <span className="work-heading-side"><span>Side&nbsp;</span></span>
+            <span className="work-heading-fintelics"><span>Fintelics&nbsp;</span></span>
+          </span>
+          Projects
+        </h2>
         <div className="project-list">
           {projects.map((project) => (
             <article key={project.path} className={project.cardTone ? `project-card project-card--${project.cardTone}` : 'project-card'}>
@@ -1332,7 +1338,7 @@ function App() {
               )}
             </article>
           ))}
-          <a className="project-card project-card--axia" href="https://ideatinglabs.com/" aria-description="Related to Fintelics">
+          <a className="project-card project-card--axia" href="https://axia.amarpreet.ca/" aria-description="Related to Fintelics">
             <span className="project-label">
               <span className="project-type">Web App</span>
               <span className="project-title">AXIA</span>
@@ -1342,7 +1348,7 @@ function App() {
           <article className="project-card project-card--axia-ui">
             <a className="project-card-main" href="https://uiaxia.amarpreet.ca/">
               <span className="project-label">
-                <span className="project-type">Web App</span>
+                <span className="project-type">Design System</span>
                 <span className="project-title">AXIA UI</span>
               </span>
             </a>
