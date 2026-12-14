@@ -2,7 +2,6 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { Moon, SoundOffSpeaker, SoundOnReadOutLoudSpeaker, Sun } from '@openai/apps-sdk-ui/components/Icon'
-import axiaProjectPreview from './assets/axia-project-preview.webp'
 import { projects } from './projects'
 import './App.css'
 
@@ -1326,30 +1325,33 @@ function App() {
         <div className="project-list">
           {projects.map((project) => (
             <article key={project.path} className={project.cardTone ? `project-card project-card--${project.cardTone}` : 'project-card'}>
-              <Link className="project-card-main" to={project.caseStudy.downloadLink?.href ?? project.path}>
+              <Link className="project-card-main" to={project.caseStudy.downloadLink?.href ?? project.path}
+                aria-description={project.cardTone === 'axia' ? 'Related to Fintelics' : undefined}
+              >
                 <span className="project-label">
                   <span className="project-type">{project.type}</span>
                   <span className="project-title">{project.workTitle}</span>
                 </span>
-                <img className="project-card-icon" src={project.icon} alt="" width="176" height="176" />
+                {project.cardBanner ? (
+                  <img className="project-card-banner" src={project.icon} {...project.cardBanner} decoding="async" />
+                ) : <img className="project-card-icon" src={project.icon} alt="" width="176" height="176" />}
               </Link>
               {project.caseStudy.downloadLink && (
                 <Link className="project-case-study-link" to={project.path} aria-label={`${project.workTitle} case study`}>Case study</Link>
               )}
             </article>
           ))}
-          <a className="project-card project-card--axia" href="https://axia.amarpreet.ca/" aria-description="Related to Fintelics">
-            <span className="project-label">
-              <span className="project-type">Web App</span>
-              <span className="project-title">AXIA</span>
-            </span>
-            <img className="project-card-banner" src={axiaProjectPreview} alt="Three overlapping AXIA cards in black, green, and silver" width="840" height="377" decoding="async" />
-          </a>
           <article className="project-card project-card--axia-ui">
             <a className="project-card-main" href="https://uiaxia.amarpreet.ca/">
               <span className="project-label">
                 <span className="project-type">Design System</span>
                 <span className="project-title">AXIA UI</span>
+              </span>
+              <span className="axia-ui-art" aria-hidden="true">
+                <span className="axia-ui-arch" />
+                <span className="axia-ui-circle" />
+                <span className="axia-ui-tile" />
+                <span className="axia-ui-capsule" />
               </span>
             </a>
           </article>

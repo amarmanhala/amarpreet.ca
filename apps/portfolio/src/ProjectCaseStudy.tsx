@@ -47,7 +47,7 @@ export default function ProjectCaseStudy({ project }: { project: Project }) {
   const scrollRef = useRef<HTMLElement>(null)
   const [activeSection, setActiveSection] = useState<string>()
   const { hash } = useLocation()
-  const { title, summary, articleFile, downloadLink, sectionScreens } = project.caseStudy
+  const { title, summary, articleFile, downloadLink, sectionScreens, figmaEmbed } = project.caseStudy
   const markdown = articles[`./case-studies/${articleFile}`]
   const { intro, sections } = splitSections(markdown)
 
@@ -125,6 +125,11 @@ export default function ProjectCaseStudy({ project }: { project: Project }) {
                     <h2 id={id}>{heading}</h2>
                     {body && <Markdown options={markdownOptions}>{body}</Markdown>}
                     {screens && <CaseStudyScreens screens={screens} label={`${heading} gallery`} />}
+                    {figmaEmbed?.sectionId === id && (
+                      <iframe className="case-study-figma" src={figmaEmbed.src} title={figmaEmbed.title}
+                        width="800" height="450" loading="lazy" allowFullScreen
+                      />
+                    )}
                   </section>
                 )
               })}

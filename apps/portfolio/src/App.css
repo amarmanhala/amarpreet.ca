@@ -261,15 +261,15 @@ button.site-ball-link:hover { background: var(--color-background-secondary-soft-
   transform: rotate(-7deg);
 }
 
-.portfolio-shell:has(.project-card--axia:is(:hover, :focus-visible)) .fintelics-annotation {
+.portfolio-shell:has(.project-card--axia:hover, .project-card--axia :focus-visible) .fintelics-annotation {
   opacity: 0.85;
 }
 
-.portfolio-shell:has(.project-card--axia:is(:hover, :focus-visible)) .fintelics-annotation path {
+.portfolio-shell:has(.project-card--axia:hover, .project-card--axia :focus-visible) .fintelics-annotation path {
   stroke-dashoffset: 0;
 }
 
-.portfolio-shell:has(.project-card--axia:is(:hover, :focus-visible)) .fintelics-note {
+.portfolio-shell:has(.project-card--axia:hover, .project-card--axia :focus-visible) .fintelics-note {
   opacity: 1;
 }
 
@@ -342,7 +342,7 @@ button.site-ball-link:hover { background: var(--color-background-secondary-soft-
 }
 
 .selected-work:has(:is(.project-card--axia, .project-card--axia-ui):hover) .work-heading,
-.selected-work:not(:has(.project-card:hover)):has(:is(.project-card--axia, .project-card--axia-ui):focus-within :focus-visible, .project-card--axia:focus-visible) .work-heading {
+.selected-work:not(:has(.project-card:hover)):has(:is(.project-card--axia, .project-card--axia-ui) :focus-visible) .work-heading {
   --side-column: 0fr;
   --fintelics-column: 1fr;
   --side-opacity: 0;
@@ -377,11 +377,6 @@ button.site-ball-link:hover { background: var(--color-background-secondary-soft-
   pointer-events: auto;
 }
 
-.project-card--axia {
-  margin: 0;
-  padding-block-start: calc(var(--spacing) * 4);
-}
-
 .project-card--pumpkin {
   background: #ffedd9;
 }
@@ -389,18 +384,58 @@ button.site-ball-link:hover { background: var(--color-background-secondary-soft-
 .project-card--axia {
   background: #080808;
   color: #fff;
-  text-decoration: none;
-  pointer-events: auto;
-}
-
-.project-card--axia:focus-visible {
-  outline: 2px solid #fff;
-  outline-offset: -4px;
 }
 
 .project-card--axia-ui {
   background: #eaf3ff;
   color: #14283f;
+}
+
+.axia-ui-art {
+  position: absolute;
+  inset: auto 0 0;
+  height: 55%;
+  pointer-events: none;
+}
+
+.axia-ui-art > span { position: absolute; }
+
+.axia-ui-arch {
+  bottom: -8%;
+  left: 6%;
+  width: 35%;
+  aspect-ratio: 4 / 5;
+  border-radius: 999px 999px 0 0;
+  background: #4a72f5;
+}
+
+.axia-ui-circle {
+  top: 3%;
+  left: 36%;
+  width: 25%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #ff9a73;
+}
+
+.axia-ui-tile {
+  right: -4%;
+  bottom: 0;
+  width: 47%;
+  aspect-ratio: 1;
+  border-radius: var(--radius-3xl);
+  background: #a88af5;
+  transform: rotate(-18deg);
+}
+
+.axia-ui-capsule {
+  left: 29%;
+  bottom: 0;
+  width: 43%;
+  aspect-ratio: 2.5;
+  border-radius: var(--radius-full);
+  background: #a0df91;
+  transform: rotate(-27deg);
 }
 
 .project-card-banner {
@@ -483,4 +518,8 @@ button.site-ball-link:hover { background: var(--color-background-secondary-soft-
 .project-case-study-link:focus-visible {
   outline: 2px solid #111515;
   outline-offset: 3px;
+}
+
+.project-card--axia :is(.project-card-main, .project-case-study-link):focus-visible {
+  outline-color: #fff;
 }

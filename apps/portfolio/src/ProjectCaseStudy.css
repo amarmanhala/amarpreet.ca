@@ -64,7 +64,7 @@
   text-align: center;
 }
 
-.case-study-app-icon { margin-bottom: calc(var(--spacing) * 3); }
+.case-study-app-icon { margin-bottom: calc(var(--spacing) * 3); object-fit: contain; }
 
 .case-study-type-label {
   margin-bottom: clamp(1rem, 2.2vw, 1.75rem);
@@ -131,6 +131,15 @@
 }
 
 .case-study-prose > section:first-of-type h2 { margin-top: 0; }
+
+.case-study-figma {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border: 1px solid var(--study-border);
+  border-radius: var(--radius-2xl);
+}
 
 .case-study-screen-caption { color: var(--study-muted); }
 .case-study-screen-stage { position: relative; }

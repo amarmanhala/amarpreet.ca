@@ -1,5 +1,6 @@
 import kinAppIcon from './assets/kinapp-icon.png'
 import notesIcon from './assets/pumpkin-project-icon.webp'
+import axiaPreview from './assets/axia-project-preview.webp'
 
 export type CaseStudyScreen = { src: string; alt: string; size?: { width: number; height: number } }
 
@@ -9,7 +10,8 @@ export type Project = {
   workTitle: string
   path: `/work/${string}`
   icon: string
-  cardTone?: 'pumpkin'
+  cardTone?: 'pumpkin' | 'axia'
+  cardBanner?: { alt: string; width: number; height: number }
   caseStudy: {
     title: string
     summary: string
@@ -18,6 +20,7 @@ export type Project = {
     articleFile: string
     downloadLink?: { label: string; href: string }
     sectionScreens?: Partial<Record<string, CaseStudyScreen[]>>
+    figmaEmbed?: { sectionId: string; src: string; title: string }
   }
 }
 
@@ -80,6 +83,28 @@ export const projects: readonly Project[] = [
           { src: '/case-studies/notes/editor-light.webp', alt: 'Notes editor in light mode with the on-device save status', size: { width: 1920, height: 932 } },
           { src: '/case-studies/notes/editor-dark.webp', alt: 'Notes editor in dark mode', size: { width: 1920, height: 936 } },
         ],
+      },
+    },
+  },
+  {
+    name: 'AXIA',
+    type: 'Web App',
+    workTitle: 'AXIA',
+    path: '/work/axia/',
+    icon: axiaPreview,
+    cardTone: 'axia',
+    cardBanner: { alt: 'Three overlapping AXIA cards in black, green, and silver', width: 840, height: 377 },
+    caseStudy: {
+      title: 'Designing a card experience people can try',
+      summary: 'AXIA is an interactive fintech concept that takes visitors from exploring a card’s benefits to comparing plans and trying a sample application.',
+      metaTitle: 'Web Design & Frontend Case Study',
+      metaDescription: 'How Amarpreet Singh designed and built AXIA, an interactive fintech concept with a responsive website, design system, and sample card application.',
+      articleFile: 'axia.md',
+      downloadLink: { label: 'Open AXIA', href: 'https://axia.amarpreet.ca/' },
+      figmaEmbed: {
+        sectionId: 'figma-walkthrough',
+        title: 'AXIA design system and homepage walkthrough in Figma',
+        src: 'https://embed.figma.com/design/ADZm1ZUbGWS1tkjrhVwfwb/AXIA-Design-System--Copy-?node-id=2009-2&embed-host=share',
       },
     },
   },
