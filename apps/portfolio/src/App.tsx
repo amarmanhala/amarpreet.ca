@@ -1269,6 +1269,7 @@ function App() {
       ref={shellRef}
       style={{
         '--ball-color': selectedPalette.foreground,
+        '--light-ball-color': LIGHT_PALETTE.foreground,
         '--portfolio-background': selectedPalette.background,
         '--ball-morph-duration': `${INTRO_MORPH_MS}ms`,
       } as CSSProperties}
@@ -1282,15 +1283,7 @@ function App() {
         <div className="site-intro">
           <h1>Hi, I’m Amar <span className="name-pronunciation">(uh-MAR)</span></h1>
           <p>Frontend, Design Engineer from Toronto, Canada</p>
-          <p className="site-employer">Currently at <span className="fintelics-word">Fintelics<span className="fintelics-annotation" aria-hidden="true">
-            <svg className="fintelics-circle" viewBox="0 0 90 36" preserveAspectRatio="none">
-              <path pathLength="1" d="M72 5C54 1 28 1 13 8 1 13 2 23 12 28c15 8 48 7 66-1 13-6 12-15-3-20" />
-            </svg>
-            <svg className="fintelics-arrow" viewBox="0 0 46 28">
-              <path pathLength="1" d="M44 5C33 16 20 23 3 18m0 0 10-6M3 18l9 7" />
-            </svg>
-            <span className="fintelics-note">Related to</span>
-          </span></span>.</p>
+          <p className="site-employer">Currently at Fintelics.</p>
         </div>
         <nav className="site-ball-links" aria-label="Portfolio links and controls" ref={introLinksRef}>
           {INTRO_BALLS.map((kind) => isSectionBall(kind) ? (
@@ -1314,8 +1307,8 @@ function App() {
           </button>
         </nav>
       </header>
-      <section className="selected-work" aria-labelledby="side-projects-heading">
-        <h2 className="work-heading" id="side-projects-heading">
+      <section className="selected-work" aria-labelledby="projects-heading">
+        <h2 className="work-heading" id="projects-heading">
           <span className="work-heading-prefix" aria-hidden="true">
             <span className="work-heading-side"><span>Side&nbsp;</span></span>
             <span className="work-heading-fintelics"><span>Fintelics&nbsp;</span></span>

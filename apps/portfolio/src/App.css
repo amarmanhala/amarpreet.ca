@@ -206,80 +206,6 @@ button.site-ball-link:hover { background: var(--color-background-secondary-soft-
 
 .portfolio-shell[data-theme='Midnight Voltage'] .site-employer { color: #fff; }
 
-.fintelics-word {
-  position: relative;
-  white-space: nowrap;
-}
-
-.fintelics-annotation {
-  position: absolute;
-  inset: -0.35rem -0.5rem;
-  opacity: 0;
-  color: #0066bf;
-  pointer-events: none;
-  user-select: none;
-}
-
-.portfolio-shell[data-theme='Midnight Voltage'] .fintelics-annotation { color: #64b5ff; }
-
-.fintelics-annotation svg {
-  position: absolute;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.fintelics-annotation path {
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-}
-
-.fintelics-circle {
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  transform: rotate(-4deg);
-}
-
-.fintelics-arrow {
-  inset-inline-start: calc(100% + 0.1rem);
-  inset-block-start: -0.05rem;
-  width: 2.75rem;
-  height: 1.75rem;
-}
-
-.fintelics-note {
-  position: absolute;
-  inset-inline-start: calc(100% + 2.85rem);
-  inset-block-start: 0.25rem;
-  font-family: "Bradley Hand", "Segoe Print", "Chalkboard SE", cursive;
-  font-size: var(--font-text-md-size);
-  white-space: nowrap;
-  opacity: 0;
-  transform: rotate(-7deg);
-}
-
-.portfolio-shell:has(.project-card--axia:hover, .project-card--axia :focus-visible) .fintelics-annotation {
-  opacity: 0.85;
-}
-
-.portfolio-shell:has(.project-card--axia:hover, .project-card--axia :focus-visible) .fintelics-annotation path {
-  stroke-dashoffset: 0;
-}
-
-.portfolio-shell:has(.project-card--axia:hover, .project-card--axia :focus-visible) .fintelics-note {
-  opacity: 1;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .fintelics-annotation { transition: opacity 120ms ease; }
-  .fintelics-annotation path { transition: stroke-dashoffset 420ms ease-out; }
-  .fintelics-arrow path { transition-delay: 120ms; }
-  .fintelics-note { transition: opacity 180ms ease 340ms; }
-}
-
 .project-type {
   font-size: var(--font-text-xs-size);
   line-height: var(--font-text-xs-line-height);
@@ -320,7 +246,9 @@ button.site-ball-link:hover { background: var(--color-background-secondary-soft-
 
 .work-heading-prefix {
   display: inline-grid;
-  grid-template-columns: minmax(0, var(--side-column, 1fr)) minmax(0, var(--fintelics-column, 0fr));
+  color: var(--light-ball-color);
+  font-weight: var(--font-weight-bold, 700);
+  grid-template-columns: minmax(0, var(--side-column, 0fr)) minmax(0, var(--fintelics-column, 0fr));
 }
 
 .work-heading-prefix > span {
@@ -332,8 +260,8 @@ button.site-ball-link:hover { background: var(--color-background-secondary-soft-
 .work-heading-prefix > span > span { display: inline-block; }
 
 .work-heading-side > span {
-  opacity: var(--side-opacity, 1);
-  transform: translateY(var(--side-shift, 0));
+  opacity: var(--side-opacity, 0);
+  transform: translateY(var(--side-shift, 0.55em));
 }
 
 .work-heading-fintelics > span {
@@ -341,13 +269,17 @@ button.site-ball-link:hover { background: var(--color-background-secondary-soft-
   transform: translateY(var(--fintelics-shift, 0.55em));
 }
 
+.selected-work:has(.project-card:not(.project-card--axia, .project-card--axia-ui):hover) .work-heading,
+.selected-work:not(:has(.project-card:hover)):has(.project-card:not(.project-card--axia, .project-card--axia-ui) :focus-visible) .work-heading {
+  --side-column: 1fr;
+  --side-opacity: 1;
+  --side-shift: 0;
+}
+
 .selected-work:has(:is(.project-card--axia, .project-card--axia-ui):hover) .work-heading,
 .selected-work:not(:has(.project-card:hover)):has(:is(.project-card--axia, .project-card--axia-ui) :focus-visible) .work-heading {
-  --side-column: 0fr;
   --fintelics-column: 1fr;
-  --side-opacity: 0;
   --fintelics-opacity: 1;
-  --side-shift: -0.55em;
   --fintelics-shift: 0;
 }
 
