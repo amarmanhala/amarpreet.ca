@@ -1339,6 +1339,14 @@ function App() {
             </span>
             <img className="project-card-banner" src={axiaProjectPreview} alt="Three overlapping AXIA cards in black, green, and silver" width="840" height="377" decoding="async" />
           </a>
+          <article className="project-card project-card--axia-ui">
+            <a className="project-card-main" href="https://uiaxia.amarpreet.ca/">
+              <span className="project-label">
+                <span className="project-type">Web App</span>
+                <span className="project-title">AXIA UI</span>
+              </span>
+            </a>
+          </article>
         </div>
       </section>
     </main>

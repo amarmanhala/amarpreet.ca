@@ -355,6 +355,11 @@ button.site-ball-link:hover { background: var(--color-background-secondary-soft-
   outline-offset: -4px;
 }
 
+.project-card--axia-ui {
+  background: #eaf3ff;
+  color: #14283f;
+}
+
 .project-card-banner {
   position: absolute;
   inset-inline: 0;
@@ -413,7 +418,11 @@ button.site-ball-link:hover { background: var(--color-background-secondary-soft-
   inset-block-end: -2rem;
 }
 
-@media (max-width: 1000px), (max-height: 560px) {
+@media (min-width: 1100px) {
+  .project-card { width: min(calc((100% - 4.5rem) / 4), 17.5rem); }
+}
+
+@media (max-width: 1100px), (max-height: 560px) {
   .portfolio-shell {
     height: 100svh;
     overflow-y: auto;
